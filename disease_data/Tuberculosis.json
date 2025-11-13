@@ -1,40 +1,43 @@
 [
   {
-    "section": "耐药结核病",
+    "section": "Drug-resistant TB",
     "content": [
-      "由于耐药菌株的增加，结核病仍是主要的致死疾病。随着时间的推移，一些结核病病菌已发展出了在药物下生存的能力。其中部分原因是患者没有按照指示服用药物或没有完成治疗疗程。",
-      "当抗生素未能杀灭所有靶向细菌时，就会出现耐药结核病菌株。存活细菌会对该种药物有抵抗力，通常还会对其他抗生素产生耐药性。一些结核病病菌已对最常用的治疗方法产生了耐药性，如异烟肼和利福平（Rifadin、Rimactane）。",
-      "一些结核病菌株还对结核病治疗中不常用的药物产生了耐药性，如氟喹诺酮类抗生素和阿米卡星和卷曲霉素（Capastat）等可注射药物。这些药物通常用于治疗对常用药物有耐药性的感染。"
+      "Some forms of the TB bacteria have become drug resistant. This means that medicines that once cured the disease no longer work.",
+      "This happens, in part, because of naturally occurring genetic changes in bacteria. A random genetic change in a bacterium might give it some quality that makes it more likely to survive the attack of an antibiotic. If it does survive, then it can multiply.",
+      "When antibiotic medicines aren't used correctly — or medicines fail to clear out all the bacteria for another reason — the conditions are ideal for more-resistant versions of the bacteria to take hold and multiply. If these bacteria are passed on to other people, a new drug-resistant strain can grow over time.",
+      "Problems that can lead to such drug-resistant strains of bacteria include the following:"
     ]
   },
   {
-    "section": "TB 感染风险",
+    "section": "Risk of TB infection",
     "content": [
-      "某些生活或工作条件使疾病更容易传染给其他人。以下情况会增加感染 TB 的风险："
+      "Certain living or working conditions make it easier for the disease to pass from one person to another. These conditions increase the risk of getting a TB infection:"
     ]
   },
   {
-    "section": "活动性结核病风险",
+    "section": "Risk of active TB disease",
     "content": [
-      "免疫功能低下会增加 结核病 感染变成活动性 结核病 的风险。削弱免疫系统的状况或治疗方法包括："
+      "A weakened immune system increases the risk of a TB infection becoming active TB disease. Conditions or treatments that weaken the immune system include:"
     ]
   },
   {
-    "section": "年龄和活动性 TB 疾病",
+    "section": "Age and active TB disease",
     "content": [
-      "TB 感染发展为活动性 TB 疾病的风险随着年龄的增长而变化。"
+      "The risk of a TB infection becoming active TB disease changes with age."
     ]
   },
   {
-    "section": "保护您的家人和朋友",
+    "section": "Preventing the spread of disease",
     "content": [
-      "如果您患有活动性 TB，在您不再具有传染性之前，通常需要接受数周的 TB 药物治疗。遵循以下提示，避免传染给您的朋友和家人："
+      "If you have active TB disease, you'll need to take steps to prevent other people from getting an infection. You will take medicines for four, six or nine months. Take all of the medicines as directed during the entire time.",
+      "During the first 2 to 3 weeks, you will be able to pass TB bacteria to others. Protect others with these steps:"
     ]
   },
   {
-    "section": "疫苗接种",
+    "section": "Vaccinations",
     "content": [
-      "在结核病较为普遍的国家，婴儿往往会接种卡介苗（BCG）疫苗。在美国，不建议广泛使用卡介苗，因为它对于成人效果不佳。几十种新 TB 疫苗正处于研发和测试的不同阶段。"
+      "In countries where tuberculosis is common, infants often are vaccinated with the bacille Calmette-Guerin (BCG) vaccine. This protects infants and toddlers who are more likely to have active TB disease in the fluid surrounding the brain and spinal cord.",
+      "The vaccine may not protect against disease in the lungs, which is more likely in the United States. Dozens of new TB vaccines are in various stages of development and testing."
     ]
   }
 ]
