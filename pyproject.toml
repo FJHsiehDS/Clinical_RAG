@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "clinical-rag"
+version = "0.1.0"
+description = "Retrieval-augmented QA over Mayo Clinic disease pages, with confidence scoring and abstention."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "torch",
+    "transformers",
+    "sentence-transformers",
+    "faiss-cpu",
+    "langchain-community",
+    "langchain-huggingface",
+    "langchain-text-splitters",
+    "numpy",
+    "pandas",
+    "tqdm",
+    "scikit-learn",
+    "rouge-score",
+    "bert-score",
+    "rank-bm25",
+    "nltk",
+    "requests",
+    "beautifulsoup4",
+]
+
+[project.optional-dependencies]
+# LLM-as-judge evaluation via RAGAS (requires a Gemini API key).
+ragas = ["ragas", "datasets", "langchain-google-genai"]
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ipynb_checkpoints/
+build/
+dist/
+.venv/
+venv/
+
+# OS
+.DS_Store
+.claude/
+
+# Large / regenerable data
+data/medquad.csv
+*.zip
+
+# Bulky evaluation artifacts (summaries + report are kept; raw per-sample dumps are not)
+results/non_llm_detailed_results.csv
+results/ragas_detailed_results.csv
+results/ragas_scores.csv

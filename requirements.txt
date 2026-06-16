@@ -1,0 +1,24 @@
+# Core dependencies. Prefer `pip install -e .` (reads pyproject.toml); this file mirrors it
+# for environments that expect a requirements.txt.
+torch
+transformers
+sentence-transformers
+faiss-cpu
+langchain-community
+langchain-huggingface
+langchain-text-splitters
+numpy
+pandas
+tqdm
+scikit-learn
+rouge-score
+bert-score
+rank-bm25
+nltk
+requests
+beautifulsoup4
+
+# Optional: LLM-as-judge evaluation (python -m clinical_rag.evaluate --ragas)
+# ragas
+# datasets
+# langchain-google-genai

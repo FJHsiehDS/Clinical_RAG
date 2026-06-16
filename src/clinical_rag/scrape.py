@@ -1,16 +1,27 @@
-import requests
-from bs4 import BeautifulSoup, NavigableString
+"""Scrape Mayo Clinic disease pages into the JSON corpus used by the RAG system.
+
+Each page is reduced to a list of ``{"section": ..., "content": [...]}`` objects, which is
+exactly the shape ``rag.load_all_json`` expects. Output is written to ``data/disease_data/``.
+"""
+
 import json
 import os
 import time
-import re
 
-headers = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36"
+import requests
+from bs4 import BeautifulSoup
+
+from clinical_rag import DATA_DIR
+
+HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36"
+    )
 }
 
-# 25 diseases (name, Mayo Clinic English detail page URL)
-disease_pages = [
+# 25 diseases: (name, Mayo Clinic symptoms-causes page URL).
+DISEASE_PAGES = [
     ("Alzheimer's Disease", "https://www.mayoclinic.org/diseases-conditions/alzheimers-disease/symptoms-causes/syc-20350447"),
     ("Tuberculosis", "https://www.mayoclinic.org/diseases-conditions/tuberculosis/symptoms-causes/syc-20351250"),
     ("Diabetes", "https://www.mayoclinic.org/diseases-conditions/diabetes/symptoms-causes/syc-20371444"),
@@ -38,148 +49,108 @@ disease_pages = [
     ("Peptic Ulcer", "https://www.mayoclinic.org/diseases-conditions/peptic-ulcer/symptoms-causes/syc-20354223"),
 ]
 
-def fetch_page(url):
-    resp = requests.get(url, headers=headers, timeout=15)
+# Headings / boilerplate text to drop (navigation, footer, marketing).
+SKIP_KEYWORDS = [
+    "Mayo Clinic", "Newsletter", "Donate", "Contact", "Privacy",
+    "Cookies", "Terms", "Follow us", "Download", "Book", "Store",
+]
+
+
+def fetch_page(url: str) -> str:
+    resp = requests.get(url, headers=HEADERS, timeout=15)
     resp.raise_for_status()
     return resp.text
 
-def parse_mayo_clinic_page(html_text):
-    """Parse Mayo Clinic disease page - simplified and more robust"""
+
+def _is_boilerplate(text: str) -> bool:
+    return any(keyword in text for keyword in SKIP_KEYWORDS)
+
+
+def parse_mayo_clinic_page(html_text: str):
+    """Extract sections from a Mayo Clinic page, keyed off ``h2`` (falling back to ``h3``)."""
     soup = BeautifulSoup(html_text, "html.parser")
-
-    # Keywords to skip
-    skip_keywords = [
-        "Mayo Clinic", "Newsletter", "Donate", "Contact", "Privacy",
-        "Cookies", "Terms", "Follow us", "Download", "Book", "Store"
-    ]
-
     results = []
 
-    # Find all h2 headings (main sections)
-    headings = soup.find_all('h2')
-
-    for heading in headings:
+    for heading in soup.find_all("h2"):
         section_name = heading.get_text(strip=True)
-
-        # Skip navigation/footer sections
-        if not section_name or len(section_name) < 3:
-            continue
-        if any(keyword in section_name for keyword in skip_keywords):
+        if not section_name or len(section_name) < 3 or _is_boilerplate(section_name):
             continue
 
-        # Collect content after this heading until next heading
         content_parts = []
         current = heading.find_next_sibling()
-
-        while current and current.name not in ['h1', 'h2']:
-            # Get paragraphs
-            if current.name == 'p':
+        while current and current.name not in ["h1", "h2"]:
+            if current.name == "p":
                 text = current.get_text(strip=True)
-                if text and len(text) > 20:
-                    if not any(keyword in text for keyword in skip_keywords):
+                if text and len(text) > 20 and not _is_boilerplate(text):
+                    content_parts.append(text)
+            elif current.name in ["ul", "ol"]:
+                for li in current.find_all("li", recursive=False):
+                    text = li.get_text(strip=True)
+                    if text and len(text) > 10 and not _is_boilerplate(text):
                         content_parts.append(text)
-
-            # Get list items
-            elif current.name in ['ul', 'ol']:
-                for li in current.find_all('li', recursive=False):
-                    text = li.get_text(strip=True)
-                    if text and len(text) > 10:
-                        if not any(keyword in text for keyword in skip_keywords):
-                            content_parts.append(text)
-
-            # Check divs for nested content
-            elif current.name == 'div':
-                for p in current.find_all('p', recursive=True):
+            elif current.name == "div":
+                for p in current.find_all("p", recursive=True):
                     text = p.get_text(strip=True)
-                    if text and len(text) > 20:
-                        if not any(keyword in text for keyword in skip_keywords):
-                            content_parts.append(text)
-
-                for li in current.find_all('li', recursive=True):
+                    if text and len(text) > 20 and not _is_boilerplate(text):
+                        content_parts.append(text)
+                for li in current.find_all("li", recursive=True):
                     text = li.get_text(strip=True)
-                    if text and len(text) > 10:
-                        if not any(keyword in text for keyword in skip_keywords):
-                            content_parts.append(text)
-
+                    if text and len(text) > 10 and not _is_boilerplate(text):
+                        content_parts.append(text)
             current = current.find_next_sibling()
 
         if content_parts:
-            results.append({
-                "section": section_name,
-                "content": list(dict.fromkeys(content_parts))  # Remove duplicates while preserving order
-            })
+            # Deduplicate while preserving order.
+            results.append({"section": section_name, "content": list(dict.fromkeys(content_parts))})
 
-    # If no h2 found, try h3
-    if not results:
-        headings = soup.find_all('h3')
-        for heading in headings:
+    if not results:  # Fallback for pages that use h3 as the top heading level.
+        for heading in soup.find_all("h3"):
             section_name = heading.get_text(strip=True)
-            if not section_name or len(section_name) < 3:
+            if not section_name or len(section_name) < 3 or _is_boilerplate(section_name):
                 continue
-            if any(keyword in section_name for keyword in skip_keywords):
-                continue
-
             content_parts = []
             current = heading.find_next_sibling()
-
-            while current and current.name not in ['h1', 'h2', 'h3']:
-                if current.name == 'p':
+            while current and current.name not in ["h1", "h2", "h3"]:
+                if current.name == "p":
                     text = current.get_text(strip=True)
                     if text and len(text) > 20:
                         content_parts.append(text)
                 current = current.find_next_sibling()
-
             if content_parts:
-                results.append({
-                    "section": section_name,
-                    "content": list(dict.fromkeys(content_parts))
-                })
+                results.append({"section": section_name, "content": list(dict.fromkeys(content_parts))})
 
     return results
 
-def save_to_json(disease_name, data):
-    os.makedirs("disease_data", exist_ok=True)
-    filename = f"disease_data/{disease_name}.json"
-    with open(filename, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
 
-    # Count total content items
+def save_to_json(disease_name: str, data, output_dir=DATA_DIR):
+    os.makedirs(output_dir, exist_ok=True)
+    path = os.path.join(output_dir, f"{disease_name}.json")
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
     total_items = sum(len(section.get("content", [])) for section in data)
-    print(f"✅ Saved: {filename} ({len(data)} sections, {total_items} content items)")
+    print(f"Saved: {path} ({len(data)} sections, {total_items} content items)")
+
 
 def main():
-    print("="*70)
-    print("🩺 Scraping Mayo Clinic English Content")
-    print("="*70)
-
+    print("Scraping Mayo Clinic disease pages...")
     success_count = 0
-    fail_count = 0
-
-    for disease_name, url in disease_pages:
-        print(f"\n🔍 Scraping: {disease_name}")
+    for disease_name, url in DISEASE_PAGES:
+        print(f"\nScraping: {disease_name}")
         try:
-            html = fetch_page(url)
-            data = parse_mayo_clinic_page(html)
-
+            data = parse_mayo_clinic_page(fetch_page(url))
             if data and any(section.get("content") for section in data):
                 save_to_json(disease_name, data)
                 success_count += 1
             else:
-                print(f"⚠️  No content found for {disease_name}")
+                print(f"  No content found for {disease_name}")
                 save_to_json(disease_name, [])
-                fail_count += 1
-
-            time.sleep(2)  # Rate limiting
+            time.sleep(2)  # Be polite: rate-limit requests.
         except Exception as e:
-            print(f"❌ Error scraping {disease_name}: {e}")
+            print(f"  Error scraping {disease_name}: {e}")
             save_to_json(disease_name, [])
-            fail_count += 1
 
-    print("\n" + "="*70)
-    print(f"✅ Scraping complete!")
-    print(f"   Successful: {success_count}/{len(disease_pages)}")
-    print(f"   Failed: {fail_count}/{len(disease_pages)}")
-    print("="*70)
+    print(f"\nScraping complete: {success_count}/{len(DISEASE_PAGES)} pages with content.")
+
 
 if __name__ == "__main__":
     main()
